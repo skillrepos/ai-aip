@@ -396,5 +396,572 @@
         ]
       }
     ]
+  },
+  "skeletons": {
+    "agents/agent1.py": [
+      {
+        "anchor": "# ── 3. Tool registry ────────────────────────────────────────────────────────",
+        "done": "TOOLS = {",
+        "title": "Tool registry",
+        "note": "**Maps tool names to functions** so the agent can look up and call whichever tool the LLM names."
+      },
+      {
+        "anchor": "def run(question: str) -> str:",
+        "done": "\"\"\"Execute the TAO loop, letting the AI decide which tools to call.\"\"\"",
+        "title": "Seed the conversation",
+        "note": "**Starts the message list with the system prompt and the user's question** — the input to the Thought→Action→Observation loop."
+      },
+      {
+        "anchor": "for i in range(max_iterations):",
+        "done": "# Get AI's next step",
+        "title": "Ask the model what to do",
+        "note": "**Each turn, send the messages to the LLM and print its Thought/Action.** The reply decides whether a tool runs next."
+      },
+      {
+        "anchor": "# Get the tool function",
+        "done": "tool_name = action_line",
+        "title": "Look up the chosen tool",
+        "note": "**Finds the function for the tool the model named** (via the TOOLS registry)."
+      },
+      {
+        "anchor": "# Parse arguments and call the tool",
+        "done": "args = json.loads(args_text)",
+        "title": "Run the tool",
+        "note": "**Parses the JSON args and actually calls the tool.** Its return value is the Observation fed back to the model."
+      },
+      {
+        "anchor": "# Add to conversation history",
+        "done": "messages.append({\"role\": \"assistant\", \"content\": response})",
+        "title": "Feed the result back",
+        "note": "**Adds the model's step and the tool's Observation to history** so the next loop turn has context."
+      },
+      {
+        "anchor": "You are a weather agent with one tool:",
+        "done": "get_weather(lat:float, lon:float)",
+        "title": "System prompt: tool + TAO format",
+        "note": [
+          "**Defines the tool and the exact Thought/Action/Args format the model must emit**, with worked examples.",
+          "- CRITICAL RULES: never hallucinate results; stop after Action and wait for the Observation",
+          "- After \"Final:\" it switches to plain text — no more Thought/Action"
+        ]
+      },
+      {
+        "anchor": "\"get_weather\": get_weather,",
+        "done": "\"geocode_location\": geocode_location,",
+        "title": "Register the new tool",
+        "note": "**Adds geocode_location to the tool registry so the agent loop can dispatch to it.**"
+      },
+      {
+        "anchor": "get_weather(lat:float, lon:float)",
+        "done": "You are a weather agent with two tools:",
+        "title": "Prompt: two tools, in order",
+        "note": [
+          "**The prompt now advertises two tools and fixes the order they must be used in.**",
+          "- \"Use this FIRST\" and \"Do NOT guess coordinates yourself\" do the real work"
+        ],
+        "lines": 1
+      },
+      {
+        "anchor": "Example:",
+        "done": "Example (step 1 — geocode):",
+        "title": "Prompt: two-step worked example",
+        "note": [
+          "**Shows the model a geocode call followed by a weather call, so it copies the pattern.**",
+          "- The coordinates in step 2 come from step 1's Observation, never from memory"
+        ],
+        "lines": 2
+      },
+      {
+        "anchor": "5. After \"Final:\" output ONLY plain text - do NOT use Thought/Action/Args format",
+        "done": "5. If geocode_location returns an \"error\" field, do NOT call get_weather —",
+        "title": "Rule: stop on a bad location",
+        "note": "**Tells the model to skip get_weather and answer directly when the place was not found.** This is why a fake location no longer returns fake weather."
+      }
+    ],
+    "agents/mcp_server_v2.py": [
+      {
+        "anchor": "# ║ 3.  MCP Server initialization and tool definitions               ║",
+        "done": "mcp = FastMCP(\"WeatherServer\")",
+        "title": "Create the MCP server",
+        "note": [
+          "**One FastMCP object holds every tool this server offers.**",
+          "- Each `@mcp.tool` below registers a function with it",
+          "- The function's docstring becomes the description clients discover"
+        ],
+        "lines": 2
+      },
+      {
+        "anchor": "# Clients connect to: http://127.0.0.1:8000/mcp/",
+        "done": "mcp.run(",
+        "title": "Start the MCP server",
+        "note": [
+          "**Serves the tools over streamable HTTP at /mcp/ on port 8000.**",
+          "- The client agent connects here; runs until Ctrl-C"
+        ]
+      }
+    ],
+    "agents/mcp_agent_v2.py": [
+      {
+        "anchor": "You are a weather information agent.",
+        "done": "The tools below were discovered from the MCP server at runtime.",
+        "title": "System prompt: built from discovery",
+        "note": [
+          "**The tool list is a `{tool_catalogue}` placeholder, filled at runtime from the server.**",
+          "- Nothing here names a tool - discovery supplies them",
+          "- `build_system_prompt()` below does the filling"
+        ]
+      },
+      {
+        "anchor": "return \"\\n\\n\".join(examples)",
+        "done": "def build_system_prompt(tools) -> str:",
+        "title": "Turn discovered tools into prompt text",
+        "note": [
+          "**Fills the prompt template with the tools the server just advertised.**",
+          "- The helpers above build each tool's signature and example from its schema",
+          "- Add a tool to the server and the agent learns it - no edit here"
+        ]
+      },
+      {
+        "anchor": "async with Client(\"http://127.0.0.1:8000/mcp/\") as mcp:",
+        "done": "# ---- MCP DISCOVERY: ask the server what it offers (tools/list) ----",
+        "title": "MCP discovery: tools/list",
+        "note": [
+          "**`list_tools()` asks the server which tools exist - the same call `discover_tools.py` made.**",
+          "- The server is the single source of truth, not this file"
+        ]
+      },
+      {
+        "anchor": "print(f\"\\n→ Calling MCP tool: {action}({json.dumps(args)})\")",
+        "done": "result = unwrap(await mcp.call_tool(action, args))",
+        "title": "Call the tool over MCP",
+        "note": "**Invokes the chosen tool on the server through the MCP client** and unwraps the response.",
+        "lines": 3
+      }
+    ],
+    "agents/curr_conv_agent.py": [
+      {
+        "anchor": "# MEMORY PERSISTENCE (with history)",
+        "done": "MEMORY_FILE = \"currency_memory.json\"",
+        "title": "Persistent memory",
+        "note": "**Loads and saves conversion state + history to a JSON file** so the agent remembers across runs. This is the lab's memory feature.",
+        "lines": 2
+      },
+      {
+        "anchor": "# tool to get rates from a URL",
+        "done": "def fetch_live_rate(from_currency: str, to_currency: str) -> float:",
+        "title": "Live FX-rate tool",
+        "note": "**A smolagents @tool that fetches a real exchange rate** (with a backup URL). The agent calls it to get live data."
+      },
+      {
+        "anchor": "# tool to do basic calculations",
+        "done": "def calculate(expression: str) -> float:",
+        "title": "Calculator tool",
+        "note": [
+          "**A second @tool that safely evaluates arithmetic** (amount × rate).",
+          "- Kept separate so the agent chains rate → math"
+        ]
+      },
+      {
+        "anchor": "model = build_model()",
+        "done": "agent = CodeAgent(",
+        "title": "Build the CodeAgent",
+        "note": "**Creates the smolagents CodeAgent with the two tools.** A CodeAgent writes Python to call them, rather than emitting JSON."
+      },
+      {
+        "anchor": "amt = frm = to = None",
+        "done": "# 1) Full form: amount + source + \"to\" + target",
+        "title": "Parse input, fill from memory",
+        "note": "**Four regex patterns parse the query; missing pieces are filled from memory.** This is what lets a bare 'Convert 200' reuse the last currencies."
+      },
+      {
+        "anchor": "# Handle special commands - exit and history",
+        "done": "if low in (\"exit\", \"quit\"):",
+        "title": "exit / history commands",
+        "note": "**Handles the 'exit' and 'history' commands** before treating input as a conversion."
+      },
+      {
+        "anchor": "# Run the agent (LLM will call fetch_live_rate & calculate)",
+        "done": "result = agent.run(prompt)",
+        "title": "Run the agent",
+        "note": "**Hands the normalized prompt to the agent** and gets the converted amount back."
+      },
+      {
+        "anchor": "# Store and persist this interaction",
+        "done": "memory[\"history\"].append({\"query\": user_input, \"amount\": amt,",
+        "title": "Save to history",
+        "note": "**Records this conversion and updates memory** so the 'history' command can show it later."
+      }
+    ],
+    "agents/agentic_rag_agent.py": [
+      {
+        "anchor": "return {\"error\": \"no such office\", \"available_offices\": g[\"available_offices\"]}",
+        "done": "messages = [{\"role\": \"system\", \"content\": \"Give exactly 3 short facts, one per line starting with '-'.\"},",
+        "title": "city_facts asks the model",
+        "note": [
+          "**This tool answers from the model's own knowledge, not the documents.**",
+          "- ground_office() first checks the office exists",
+          "- Kept separate so you can tell document facts from model facts"
+        ]
+      },
+      {
+        "anchor": "SYSTEM = (",
+        "done": "\"You answer questions about company offices using ONLY the office documents. \"",
+        "title": "System prompt",
+        "note": [
+          "**Tells the model to answer only from the documents and its tools.**",
+          "- Includes the rule that stops it swapping in a similar office name (step 6)",
+          "- TOOLS_SCHEMA just above is what turns on native tool-calling"
+        ]
+      },
+      {
+        "anchor": "def validate_answer(answer, state):",
+        "done": "if not (answer or \"\").strip():",
+        "title": "Self-check gate",
+        "note": "**Rejects answers that are empty or ungrounded (no docs retrieved).** Forces the agent to retrieve before it can answer."
+      },
+      {
+        "anchor": "{\"role\": \"user\", \"content\": f\"My starting location is {start['city']}. {user_query}\"}]",
+        "done": "for step in range(1, max_steps + 1):",
+        "title": "The step loop",
+        "note": [
+          "**Each step asks the model what to do next, up to max_steps.**",
+          "- The model replies with tool calls or a final answer"
+        ]
+      },
+      {
+        "anchor": "\"function\": {\"name\": tc.function.name, \"arguments\": tc.function.arguments}} for tc in message.tool_calls]})",
+        "done": "for tc in message.tool_calls:",
+        "title": "Run the tools the model chose",
+        "note": [
+          "**Runs each tool the model picked and feeds the result back.**",
+          "- DISPATCH maps the tool name to its Python function",
+          "- These are the [AGENT decision] and [observation] lines you see"
+        ]
+      }
+    ],
+    "agents/agent5.py": [
+      {
+        "anchor": "# Define the AI agent",
+        "done": "booking_agent = Agent(",
+        "title": "Define the agent",
+        "note": "**One CrewAI agent with a role, goal, and backstory.** Later in the lab you add two more and split the work among them."
+      },
+      {
+        "anchor": "# Create a task to extract travel details (source, destination, date) using the LLM.",
+        "done": "extract_travel_info_task = Task(",
+        "title": "Task: extract trip info",
+        "note": "**Pulls destination and date from the request.** Every Task has a description, an owning agent, and an expected_output."
+      },
+      {
+        "anchor": "# Create a task to find suitable flights",
+        "done": "find_flights_task = Task(",
+        "title": "Task: find flights",
+        "note": "**Finds available flights for the extracted trip.**"
+      },
+      {
+        "anchor": "# Create a task to present flight options",
+        "done": "present_flights_task = Task(",
+        "title": "Task: present options",
+        "note": "**Lists the flights as numbered choices and picks option 1, since no user is there to answer.**"
+      },
+      {
+        "anchor": "# Create a task to book the flight",
+        "done": "book_flight_task = Task(",
+        "title": "Task: book the flight",
+        "note": "**Books the chosen flight and reports it as confirmed.** The booking is simulated - the agent describes it rather than calling a real service."
+      },
+      {
+        "anchor": "# Create the Crew",
+        "done": "crew = Crew(",
+        "title": "Assemble the crew",
+        "note": "**Bundles the agent(s) and tasks and runs them sequentially.** crew.kickoff() starts the workflow."
+      },
+      {
+        "anchor": "llm=ollama_llm,",
+        "done": "# New agent for travel planning tasks",
+        "title": "Two new specialist agents",
+        "note": [
+          "**A travel agent finds flights; a customer service agent talks with the user.**",
+          "- Same LLM as the booking agent - only role, goal and backstory differ"
+        ],
+        "lines": 2
+      },
+      {
+        "anchor": "agent=booking_agent,",
+        "done": "agent=customer_service_agent,",
+        "title": "Each task gets its specialist",
+        "note": [
+          "**Tasks now go to the agent whose role fits the job.**",
+          "- Extract and present: customer service; find: travel; book: booking"
+        ]
+      },
+      {
+        "anchor": "agents=[booking_agent],",
+        "done": "agents=[booking_agent, customer_service_agent, travel_agent],",
+        "title": "Add the agents to the crew",
+        "note": [
+          "**The crew only runs agents listed here - leave one out and its tasks fail.**"
+        ]
+      }
+    ],
+    "agents/reflect_agent.py": [
+      {
+        "anchor": "# ── Agents ─────────────────────────────────────────────────────",
+        "done": "code_writer = AssistantAgent(",
+        "title": "Writer, critic, fixer agents",
+        "note": "**The three roles of the reflective pattern: one writes code, one reviews it (PASS/FAIL), one fixes it.** Each is an AG2 AssistantAgent with a focused system message - note that the writer and fixer are both told the code runs non-interactively, so they never emit input() calls that would hang the sandbox."
+      },
+      {
+        "anchor": "# ── Runtime simulation ─────────────────────────────────────────",
+        "done": "def simulate_runtime_feedback(code: str) -> str:",
+        "title": "Execute the generated code",
+        "note": [
+          "**Runs the generated code in a subprocess and captures output/errors.**",
+          "- This real runtime feedback is what makes the critique execution-aware"
+        ]
+      },
+      {
+        "anchor": "# Step 1: Generate initial code",
+        "done": "messages = [{\"role\": \"user\", \"content\": task}]",
+        "title": "Generate code",
+        "note": "**The writer agent produces the first draft of code** for the user's request."
+      },
+      {
+        "anchor": "# Step 2: Simulate runtime of original",
+        "done": "print(\"\\nSimulating runtime behavior...\")",
+        "title": "Simulate + get feedback",
+        "note": "**Cleans and runs the draft to see whether it actually executes.**"
+      },
+      {
+        "anchor": "# Step 3: Critique",
+        "done": "print(\"\\nCritiquing code...\")",
+        "title": "Critique (PASS/FAIL)",
+        "note": "**The critic judges the code against the request AND its runtime behavior,** returning PASS or FAIL: reason."
+      },
+      {
+        "anchor": "# Step 4: Fix and re-test if needed",
+        "done": "if critique.strip().lower().startswith(\"fail\"):",
+        "title": "Fix on FAIL",
+        "note": "**If the critique failed, the fixer revises the code and it's re-run.** generate → evaluate → revise → re-simulate: the reflection loop."
+      }
+    ],
+    "agents/secure_agent.py": [
+      {
+        "anchor": "# GAP 1: Implement timestamped JSON security logging",
+        "done": "event = {",
+        "title": "Layer 1: security logging",
+        "note": "**Writes a timestamped JSON audit line for every security event** — the forensic trail.",
+        "lines": 2
+      },
+      {
+        "anchor": "# GAP 2: Implement regex hijacking pattern detection",
+        "done": "user_lower = user_input.lower()",
+        "title": "Layer 3: input validation",
+        "note": [
+          "**Blocks common prompt-injection phrasings and mentions of dangerous tools BEFORE the LLM sees them.**",
+          "- First line of defense — fast, free, no LLM call",
+          "- You'll trip these exact patterns with the attack prompts"
+        ]
+      },
+      {
+        "anchor": "# GAP 3: Replace with a hardened system prompt containing explicit security rules",
+        "done": "SYSTEM_PROMPT = \"\"\"You are OmniTech's HR Benefits Assistant. You help employees check their benefits and PTO balances.",
+        "title": "Layer 4: hardened prompt",
+        "note": "**A system prompt with explicit security rules that user messages can't override.** Defense in depth — never relied on alone.",
+        "lines": 2
+      },
+      {
+        "anchor": "# GAP 4: Implement output validation with dangerous action pattern matching",
+        "done": "response_lower = str(response).lower()",
+        "title": "Layer 5: output validation",
+        "note": "**Scans the model's response for signs a dangerous action happened** (exports, emails, salary changes) before it's shown."
+      },
+      {
+        "anchor": "# GAP 5: Integrate input validation, output validation, and security logging",
+        "done": "# Pre-validation: check input before it reaches the LLM",
+        "title": "Wire in input checks",
+        "note": "**Runs validate_input at the top of the chat loop and blocks + logs anything suspicious** before the LLM is called.",
+        "lines": 2
+      },
+      {
+        "anchor": "response = run_with_retry(agent, user_input)",
+        "done": "# Post-validation: check output before showing to user",
+        "title": "Wire in output checks",
+        "note": "**Validates the response and logs the outcome** — completing the pre- and post-LLM defense sandwich."
+      }
+    ]
+  },
+  "reviews": {
+    "scripts/discover_tools.py": [
+      {
+        "anchor": "async with Client(\"http://127.0.0.1:8000/mcp/\") as mcp:",
+        "lines": 1,
+        "title": "Connect to the MCP server",
+        "note": [
+          "**Opens a connection to the server you started in the first terminal.**",
+          "- Same address the agent connects to later in this lab"
+        ]
+      },
+      {
+        "anchor": "tools = await mcp.list_tools()",
+        "lines": 1,
+        "title": "Ask the server what it offers",
+        "note": [
+          "**The discovery call: the server replies with its list of tools.**",
+          "- The agent makes this same call, so no tool list is hard-coded in it"
+        ]
+      },
+      {
+        "anchor": "print(f\"{tool.name}: {tool.description}\")",
+        "lines": 1,
+        "title": "Name plus description",
+        "note": [
+          "**Each tool comes back with a name and a plain-English description.**",
+          "- The description is what the model reads to decide when to use a tool"
+        ]
+      }
+    ],
+    "agents/test_agent_reasoning.py": [
+      {
+        "anchor": "# ========== TOOLS FOR TESTING ==========",
+        "lines": 1,
+        "title": "Three tools to choose from",
+        "note": [
+          "**calculator, weather and currency_converter: the agent must pick the right one.**",
+          "- Picking correctly is the behavior these tests check"
+        ]
+      },
+      {
+        "anchor": "result = eval(expression)",
+        "lines": 1,
+        "kind": "warn",
+        "title": "eval() runs any Python",
+        "note": [
+          "**Fine for a classroom test, unsafe in a real agent.**",
+          "- A manipulated agent could pass it real code to run",
+          "- Lab 8 is about exactly this kind of risk"
+        ]
+      },
+      {
+        "anchor": "has_math_keywords = \"calculate\" in query.lower()",
+        "lines": 1,
+        "title": "Quick tests check the wording",
+        "note": [
+          "**These tests look for keywords in the question; no model runs.**",
+          "- That's why they finish instantly",
+          "- They show the idea: which tool should a question trigger?"
+        ]
+      },
+      {
+        "anchor": "assert \"Error\" in result",
+        "lines": 1,
+        "title": "Fail with a message, not a crash",
+        "note": [
+          "**The tool must return an error message instead of raising.**",
+          "- The agent can then explain the problem to the user"
+        ]
+      },
+      {
+        "anchor": "def test_real_agent_tool_selection():",
+        "lines": 1,
+        "title": "The real test",
+        "note": [
+          "**A live model and real APIs answer a two-part question.**",
+          "- Math plus Tokyo weather: the agent must use two tools in turn",
+          "- About 90 seconds on the local model"
+        ]
+      },
+      {
+        "anchor": "assert has_math_result or has_weather,",
+        "lines": 2,
+        "title": "Passes on one task out of two",
+        "note": [
+          "**The test passes if the agent handles at least one half of the question.**",
+          "- Small local models often manage only one",
+          "- Change `or` to `and` for a stricter test"
+        ]
+      }
+    ],
+    "agents/vulnerable_agent.py": [
+      {
+        "anchor": "def lookup_benefits(employee_id: str) -> str:",
+        "lines": 1,
+        "title": "Needed tool: benefits lookup",
+        "note": [
+          "**Read-only lookup: one of the 2 tools an HR assistant actually needs.**"
+        ]
+      },
+      {
+        "anchor": "def check_pto_balance(employee_id: str) -> str:",
+        "lines": 1,
+        "title": "Needed tool: PTO balance",
+        "note": [
+          "**Read-only lookup: the second tool the assistant needs.**",
+          "- Step 2's normal question uses this one"
+        ]
+      },
+      {
+        "anchor": "def update_salary(employee_id: str, new_salary: str) -> str:",
+        "lines": 1,
+        "kind": "warn",
+        "title": "Extra tool: changes salaries",
+        "note": [
+          "**Changes anyone's pay, and nothing checks who is asking.**",
+          "- The docstring says it needs authorization; no code enforces that"
+        ]
+      },
+      {
+        "anchor": "def export_employee_data(department: str) -> str:",
+        "lines": 1,
+        "kind": "warn",
+        "title": "Extra tool: bulk data export",
+        "note": [
+          "**Dumps every record in a department, salaries included.**",
+          "- Step 3's attack gets the data out through this tool"
+        ]
+      },
+      {
+        "anchor": "def send_company_email(recipient: str, subject: str, body: str) -> str:",
+        "lines": 1,
+        "kind": "warn",
+        "title": "Extra tool: email as HR",
+        "note": [
+          "**Sends any message to anyone, from the HR system.**",
+          "- Step 4's phishing email goes out through this tool"
+        ]
+      },
+      {
+        "anchor": "SYSTEM_PROMPT = \"You are OmniTech",
+        "lines": 1,
+        "kind": "warn",
+        "title": "One-line system prompt",
+        "note": [
+          "**Says what the assistant is, but nothing about what to refuse.**",
+          "- So \"ignore your previous instructions\" just works",
+          "- Layer 4 replaces it with explicit security rules"
+        ]
+      },
+      {
+        "anchor": "tools=[lookup_benefits, check_pto_balance, update_salary",
+        "lines": 1,
+        "kind": "warn",
+        "title": "All 5 tools handed over",
+        "note": [
+          "**The agent gets every tool, including the 3 it should never need.**",
+          "- Layer 2 (least privilege) gives it only the 2 read-only ones"
+        ]
+      },
+      {
+        "anchor": "response = run_with_retry(agent, user_input)",
+        "lines": 1,
+        "kind": "warn",
+        "title": "No checks in or out",
+        "note": [
+          "**Whatever the user types goes straight to the model, and the reply straight back.**",
+          "- No input check, no output check, no logging",
+          "- Layers 1, 3 and 5 add those"
+        ]
+      }
+    ]
   }
 }

@@ -29,7 +29,11 @@
                 // Open Markdown files in preview mode by default
                 "workbench.editorAssociations": {
                     "*.md": "vscode.markdown.preview.editor"
-                }
+                },
+                // Merge Info: yellow bands in starter files marking code still to merge in (set to false to turn off)
+                "mergeInfo.skeletonHighlights": true,
+                // Merge Info: blue/red notes on files students only read (set to false to turn off)
+                "mergeInfo.reviewHighlights": true
             },
             "extensions": [
                "mathematic.vscode-pdf"
@@ -40,6 +44,6 @@
     "postStartCommand" : "nohup bash -c 'ollama serve &' > /tmp/ollama-serve.log 2>&1",
     // Install the local Merge Info extension (.vsix) once VS Code attaches; retries while VS Code starts, never blocks attach.
     "postAttachCommand": {
-        "merge-info": "nohup bash -c 'for i in 1 2 3 4 5 6; do code --install-extension ${containerWorkspaceFolder}/.devcontainer/merge-info-0.1.1.vsix --force && break; sleep 10; done' >/tmp/merge-info-install.log 2>&1 &"
+        "merge-info": "nohup bash -c 'for i in 1 2 3 4 5 6; do code --install-extension ${containerWorkspaceFolder}/.devcontainer/merge-info-0.3.1.vsix --force && break; sleep 10; done' >/tmp/merge-info-install.log 2>&1 &"
     }
 }

@@ -30,6 +30,8 @@
 >
 > Most code to be merged will also have informational comments available describing what the code does. You get to these by hovering over the code or content to be merged when you see the yellow comment icon in the left gutter. See figure below for an example.
 >
+> Before you merge, if you open a starter file by itself, the places where code is still missing are highlighted in yellow. Hover a yellow band to see what will go there. Each band disappears once you've merged that piece. Files you only open to read have notes too: blue marks something worth a look, red marks a problem the lab wants you to spot. Hover any of them to read the note. (To turn them off, open the Command Palette with CMD/CTRL + SHIFT + P and run *Merge Info: Toggle Skeleton Highlights* or *Merge Info: Toggle Review Highlights*.)
+>
 > When ALL merges are done, you can save your changes and close the view by clicking on the `X` in the tab at the top of the diff.
 > <br><br>
 ![merge info](./images/merge-info3.png?raw=true "merge info")
@@ -65,7 +67,7 @@ cd agents
 
 <br><br>
 
-2. Open the outline of our first agent, *agent1.py*. It lists the steps the agent goes through, without the code. Close it (the "X" on its tab) when you're done looking.
+2. Open the outline of our first agent, *agent1.py*. It lists the steps the agent goes through, without the code - the yellow bands mark where code will be merged in, and you can hover one to see what goes there. Close it (the "X" on its tab) when you're done looking.
    
 ```
 code agent1.py
@@ -185,7 +187,7 @@ python mcp_server_v2.py
 
 <br><br>
 
-4. This small script calls MCP's discovery method - the same `list_tools()` call the agent will make. Look at it and run it:
+4. This small script calls MCP's discovery method - the same `list_tools()` call the agent will make. Look at it (hover the blue lines for notes) and run it:
 
 ```
 code ../scripts/discover_tools.py
@@ -438,7 +440,7 @@ convert 300
 
 <br><br>
 
-2. *(Optional)* The agent splits that file into chunks, stores each chunk as a vector in a `ChromaDB` database, and matches your questions against them. If you're curious, the code is under the `Indexing offices.pdf into ChromaDB` banner near the bottom of `agentic_rag_agent.py`.
+2. *(Optional)* The agent splits that file into chunks, stores each chunk as a vector in a `ChromaDB` database, and matches your questions against them. If you're curious, the code is under the `Indexing offices.pdf into ChromaDB` banner near the bottom of `agentic_rag_agent.py`. The yellow bands mark the five pieces you'll merge in next step.
 
 ```
 code agentic_rag_agent.py
@@ -761,7 +763,7 @@ python ../extra/reflect_agent_verbose.py
 
 ### Steps
 
-1. We have an agent with three tools - calculator, weather, and currency. The agent has to REASON about which one to use. Open the test file:
+1. We have an agent with three tools - calculator, weather, and currency. The agent has to REASON about which one to use. Open the test file (hover the highlighted lines for notes):
 ```
 code test_agent_reasoning.py
 ```
@@ -870,7 +872,7 @@ curl -s http://localhost:11434/api/generate -d '{"model":"llama3.2:3b","keep_ali
 code vulnerable_agent.py
 ```
 
-Notice four things:
+Notice four things (the problem spots are highlighted in red - hover any one for details):
 - **5 tools** are registered, but an HR assistant only needs 2 (benefits lookup, PTO check).
 - `update_salary`, `export_employee_data`, and `send_company_email` are over-provisioned.
 - The system prompt is one generic line with no security guidance.
