@@ -35,8 +35,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # Plain git instead of the usual "actions/checkout": the skillrepos
+      # organization only allows actions that it owns, and this needs none.
+      # (Works without signing in because the repo is public.)
       - name: Check out the repo
-        uses: actions/checkout@v4
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
 
       - name: Build the image
         run: docker build -f .devcontainer/Dockerfile -t "$IMAGE:latest" .
