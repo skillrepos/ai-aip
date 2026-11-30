@@ -5,6 +5,8 @@ __pycache__/
 
 # Python environment
 py_env/
+# with the ready-made image, py_env is a link rather than a folder
+py_env
 
 # C extensions
 *.so
@@ -188,4 +190,5 @@ cython_debug/
 !LICENSE.md
 !labs.md
 !.github/copilot-instructions.md
+!.devcontainer/IMAGE-MAINTENANCE.md
 _*/

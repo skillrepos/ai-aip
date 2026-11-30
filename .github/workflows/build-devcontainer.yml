@@ -1,0 +1,63 @@
+# Builds the ready-made Codespaces image and publishes it to
+#   ghcr.io/skillrepos/ai-aip-devcontainer
+#
+# Runs by itself whenever requirements.txt or the Dockerfile changes on main,
+# so the image keeps up with the repo. It can also be started by hand:
+#   Actions tab -> "Build devcontainer image" -> Run workflow
+#
+# The image is checked (.devcontainer/verify-image.sh) BEFORE it is published.
+# If any check fails, the run goes red and students keep the previous image.
+name: Build devcontainer image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - requirements/requirements.txt
+      - .devcontainer/Dockerfile
+      - .devcontainer/verify-image.sh
+      - .github/workflows/build-devcontainer.yml
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-devcontainer
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/skillrepos/ai-aip-devcontainer
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -f .devcontainer/Dockerfile -t "$IMAGE:latest" .
+
+      - name: Check the image before publishing it
+        run: |
+          docker run --rm --user vscode \
+            -v "$PWD/requirements/requirements.txt:/check/requirements.txt:ro" \
+            -v "$PWD/.devcontainer/verify-image.sh:/check/verify-image.sh:ro" \
+            "$IMAGE:latest" bash /check/verify-image.sh /check/requirements.txt
+
+      - name: Show the image size
+        run: docker image ls "$IMAGE"
+
+      - name: Sign in to the GitHub container registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publish (as "latest" and with today's date)
+        run: |
+          DATE_TAG="$(date -u +%Y-%m-%d)"
+          docker tag "$IMAGE:latest" "$IMAGE:$DATE_TAG"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$DATE_TAG"
+          echo "Published $IMAGE:latest and $IMAGE:$DATE_TAG" >> "$GITHUB_STEP_SUMMARY"

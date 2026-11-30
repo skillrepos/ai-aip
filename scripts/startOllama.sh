@@ -27,9 +27,13 @@ install_zstd() {
 
 install_zstd
 
-# ---- Install Ollama ----
-echo "Installing Ollama..."
-curl -fsSL https://ollama.com/install.sh | sh
+# ---- Install Ollama (skipped when the ready-made image already has it) ----
+if command -v ollama >/dev/null 2>&1; then
+  echo "Ollama already installed"
+else
+  echo "Installing Ollama..."
+  curl -fsSL https://ollama.com/install.sh | sh
+fi
 
 # Confirm binary is available
 if ! command -v ollama >/dev/null 2>&1; then
@@ -58,9 +62,16 @@ if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   exit 1
 fi
 
-# ---- Pull model(s) ----
-ollama pull llama3.2
-ollama pull llama3.2:3b
+# ---- Pull model(s) (skipped for any model the ready-made image already has) ----
+# "llama3.2" and "llama3.2:3b" are two names for the same model; the labs use both.
+have="$(ollama list 2>/dev/null || true)"
+for model in llama3.2:latest llama3.2:3b; do
+  if grep -q "^${model}[[:space:]]" <<< "$have"; then
+    echo "${model} already present"
+  else
+    ollama pull "${model}"
+  fi
+done
 ollama list
 
 # ---- Stop server ----
