@@ -1,6 +1,9 @@
 {
-   // "build": { "dockerfile": "Dockerfile" },
-    "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+    // Starts from the image built by .devcontainer/Dockerfile, which already has
+    // Python, every package in requirements.txt, Ollama, the llama3.2 model and
+    // the Lab 4 embedding model inside it. Nothing large is downloaded at startup.
+    // To rebuild the image see .devcontainer/IMAGE-MAINTENANCE.md.
+    "image": "ghcr.io/skillrepos/ai-aip-devcontainer:latest",
     "remoteEnv": {
         "OLLAMA_MODEL": "llama3.2:3b"
     },
@@ -8,13 +11,6 @@
        "cpus": 4,
        "memory": "16gb",
        "storage": "32gb"
-    },
-    "features": {
-       "ghcr.io/devcontainers/features/python:1": {},
-       "node": {
-               "version": "lts",
-               "nodeGypDependencies": true
-        }
     },
     "customizations": {
         "vscode": {
@@ -25,7 +21,7 @@
                 "github.copilot.editor.enableAutoCompletions": false, // Disables inline suggestions
                 "github.copilot.chat.enabled": false, // Disables Copilot Chat
                 "chat.commandCenter.enabled": false, // Hides the Copilot Chat button in the title bar
-                "workbench.startupEditor": "readme", 
+                "workbench.startupEditor": "readme",
                 // Open Markdown files in preview mode by default
                 "workbench.editorAssociations": {
                     "*.md": "vscode.markdown.preview.editor"
@@ -40,6 +36,8 @@
             ]
         }
     },
+    // Same commands as before. With the image, both scripts find everything
+    // already in place and finish in seconds.
     "postCreateCommand": "bash -i scripts/pysetup.sh py_env && bash -i scripts/startOllama.sh",
     "postStartCommand" : "nohup bash -c 'ollama serve &' > /tmp/ollama-serve.log 2>&1",
     // Install the local Merge Info extension (.vsix) once VS Code attaches; retries while VS Code starts, never blocks attach.
