@@ -317,11 +317,12 @@
     "extra/lab1-code-v2.txt": [
       {
         "anchor": "def geocode_location(name: str) -> dict:",
-        "lines": 22,
+        "lines": 32,
         "title": "New tool: look up coordinates",
         "note": [
           "**Turns a place name into real lat/lon by calling Open-Meteo's geocoding API.**",
           "- Returns an `error` key when the place does not exist",
+          "- Retries a timed-out request, like get_weather",
           "- This is what stops the model inventing coordinates"
         ]
       },
@@ -354,6 +355,30 @@
         "lines": 2,
         "title": "Rule: stop on a bad location",
         "note": "**Tells the model to skip get_weather and answer directly when the place was not found.** This is why a fake location no longer returns fake weather."
+      },
+      {
+        "anchor": "tool_calls = 0      # how many tools actually ran",
+        "lines": 1,
+        "title": "Count real tool calls",
+        "note": "**Counts how many tools have actually run in this question.** The check below uses it."
+      },
+      {
+        "anchor": "# Keep only the first tool call - anything after its Args line",
+        "lines": 6,
+        "title": "Loop check: one tool call per reply",
+        "note": [
+          "**Cuts the reply off after its first Args line.**",
+          "- A small model sometimes writes the tool's result and a Final itself - that text was never checked, so the loop drops it and runs the real tool"
+        ]
+      },
+      {
+        "anchor": "# A Final before any tool ran is a guess - send it back",
+        "lines": 6,
+        "title": "Loop check: no answer before a tool runs",
+        "note": [
+          "**Sends back a Final that arrives before any tool has run.**",
+          "- The model is told to look the place up first, so every answer rests on a real tool result"
+        ]
       }
     ],
     "extra/lab2_mcp_server_forecast.txt": [

@@ -1,7 +1,7 @@
 # Implementing AI Agents in Python
 ## Using frameworks, MCP, and RAG for agentic AI
 ## Session labs 
-## Revision 1.61 - 11/27/26
+## Revision 1.62 - 12/07/26
 
 **Follow the startup instructions in the README.md file IF NOT ALREADY DONE!**
 
@@ -118,7 +118,7 @@ python agent1.py
 
 <br><br>
 
-9. Let's fix that with a second tool that looks up real coordinates. Type `exit` to quit the agent, then merge in the update. As you merge, notice the new tool and the new CRITICAL RULES in the system prompt. Close the tab to save.
+9. Let's fix that with a second tool that looks up real coordinates. Type `exit` to quit the agent, then merge in the update. As you merge, notice the new tool, the new CRITICAL RULES in the system prompt, and two checks added to the loop in `run()`: it runs only the first tool call in a reply, and it sends back any answer that comes before a tool has run. Close the tab to save.
 
 ```
 code -d ../extra/lab1-code-v2.txt agent1.py
@@ -128,7 +128,7 @@ code -d ../extra/lab1-code-v2.txt agent1.py
 
 <br><br>
 
-10. Run the agent again with a fake place - *Island of Narnia* or *Atlantis City*. This time it calls geocode_location first, sees the lookup fail, skips get_weather, and tells you the location couldn't be found. (The failed lookup may show as an `Observation:` line, or the model may fold it into one reply - either way, no fake weather.) Type `exit` when done.
+10. Run the agent again with a fake place - *Island of Narnia* or *Atlantis City*. This time it calls geocode_location first, sees the lookup fail (the `Observation:` line), skips get_weather, and tells you the location couldn't be found. (If the model answers before looking the place up, you'll see a ⚠️ line - the loop sends that answer back and the lookup happens next.) Type `exit` when done.
 
 ![Fake place rerun](./images/aip75.png?raw=true "Fake place rerun")
 
@@ -635,7 +635,7 @@ python agent5.py
 **What the agent example does**
 - Takes a request to generate Python code (e.g., "determine if a number is prime").
 - A **code writer agent** produces the first version.
-- The code runs in a **sandboxed subprocess**, capturing output or errors.
+- The code runs in a **separate subprocess** with a 10-second time limit, capturing output or errors. (That limits the damage, but it is not a full sandbox - see the sandboxing slide.)
 - A **critic agent** judges the code against the request, using that runtime feedback.
 - On a `FAIL`, a **fixer agent** revises it, and the new code is run again.
 

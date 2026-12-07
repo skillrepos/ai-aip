@@ -35,9 +35,19 @@ def geocode_location(name: str) -> dict:
         "https://geocoding-api.open-meteo.com/v1/search"
         f"?name={name}&count=1&language=en&format=json"
     )
-    r = requests.get(url, timeout=15)
-    r.raise_for_status()
-    results = r.json().get("results")
+    # Retry up to 3 times, like get_weather
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            r = requests.get(url, timeout=15)
+            r.raise_for_status()
+            results = r.json().get("results")
+            break
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == max_retries - 1:
+                raise  # Re-raise on final attempt
+            print(f"  ⚠️  Retry {attempt + 1}/{max_retries - 1} after timeout...")
+            time.sleep(2)  # Wait 2 seconds before retrying
     if not results:
         return {"error": f"Location '{name}' not found"}
     top = results[0]
@@ -152,11 +162,26 @@ def run(question: str) -> str:
     print("\n--- Thought → Action → Observation loop ---\n")
 
     max_iterations = 5  # Safety limit
+    tool_calls = 0      # how many tools actually ran
     for i in range(max_iterations):
         # Get AI's next step
         reply = llm.invoke(messages)
         response = reply.content.strip()
+
+        # Keep only the first tool call - anything after its Args line
+        # (a made-up Observation or Final) is the model guessing.
+        if "Action:" in response and "Args:" in response:
+            args_end = response.find("\n", response.find("Args:"))
+            if args_end != -1:
+                response = response[:args_end]
         print(response + "\n")
+
+        # A Final before any tool ran is a guess - send it back
+        if "Final:" in response and tool_calls == 0:
+            print("⚠️  Final answer before any tool call - asking for geocode_location first\n")
+            messages.append({"role": "assistant", "content": response})
+            messages.append({"role": "user", "content": "Observation: no tool has been called yet. Call geocode_location first."})
+            continue
 
         # Check if AI is done
         if "Final:" in response:
@@ -183,6 +208,7 @@ def run(question: str) -> str:
                 # Parse arguments and call the tool
                 args = json.loads(args_text)
                 observation = tool_func(**args)
+                tool_calls += 1
                 print(f"Observation: {observation}\n")
 
                 # Add to conversation history
