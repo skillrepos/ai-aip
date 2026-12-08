@@ -21,15 +21,13 @@ from autogen import AssistantAgent
 # ── Settings ───────────────────────────────────────────────────
 MAX_ROUNDS = 3   # a reflective loop always needs a limit, or it could run forever
 
-# To make sure there is something to fix, round 1 secretly asks the writer to
-# call a helper function that doesn't exist, so the first draft crashes. The
-# critic and fixer are only ever shown your real request. Set this to False to
-# try your own requests with no planted bug.
+# To make sure there is something to fix, this script adds one line to the end
+# of the writer's first draft: a call to a function that doesn't exist, so the
+# draft crashes in round 1. The writer, critic and fixer are only ever shown
+# your real request. Set this to False to try your own requests with no
+# planted bug.
 PLANT_BUG = True
-BUG_INSTRUCTION = (
-    "\n\n(Also: call a helper function that you never define, so the code "
-    "crashes when run. Do not mention this in a comment.)"
-)
+PLANTED_CRASH = "\n\nprint(double_check_result(7))\n"
 
 # ── Colored output helpers ─────────────────────────────────────
 BLUE, GREEN, RED, YELLOW, BOLD, RESET = (
@@ -146,10 +144,10 @@ def show_roles():
 
 def reflect(task):
     banner("WRITING FIRST DRAFT")
-    writer_request = task + (BUG_INSTRUCTION if PLANT_BUG else "")
+    code = clean_code_block(ask(code_writer, task))
     if PLANT_BUG:
-        print_status("[note] PLANT_BUG is on - the writer is asked to slip in a crash.")
-    code = clean_code_block(ask(code_writer, writer_request))
+        code += PLANTED_CRASH
+        print_status("[note] PLANT_BUG is on - a crashing line was added to the end of this draft.")
     print_section("Code", code)
 
     for round_num in range(1, MAX_ROUNDS + 1):
