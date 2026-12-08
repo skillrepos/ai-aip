@@ -22,7 +22,10 @@ def build_test_model():
             name = "groq/" + name
         print(f"[MODEL] provider=groq  model={name}")
         return LiteLLMModel(model_id=name, api_key=groq_key, temperature=0.0)
-    model = "ollama/" + os.getenv("OLLAMA_MODEL", "llama3.2")
+    # ollama_chat/ (not ollama/) uses Ollama's own tool-calling route, as Lab 3 does.
+    # The plain ollama/ route makes LiteLLM guess tool calls from raw JSON text, and
+    # some LiteLLM versions crash with KeyError: 'arguments' when the guess is off.
+    model = "ollama_chat/" + os.getenv("OLLAMA_MODEL", "llama3.2")
     print(f"[MODEL] provider=ollama  model={model}")
     return LiteLLMModel(model_id=model, api_base="http://localhost:11434")
 
@@ -35,7 +38,8 @@ def run_with_retry(agent, prompt, attempts=3):
             try:
                 return agent.run(prompt)
             except Exception as e:
-                if "tool_use_failed" not in str(e) or attempt == attempts - 1:
+                malformed = "tool_use_failed" in str(e) or "'arguments'" in str(e)
+                if not malformed or attempt == attempts - 1:
                     raise
                 # temperature=0 makes the bad reply deterministic, so retrying the
                 # identical request fails identically. Add variety to shake it loose.

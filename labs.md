@@ -1,7 +1,7 @@
 # Implementing AI Agents in Python
 ## Using frameworks, MCP, and RAG for agentic AI
 ## Session labs 
-## Revision 1.63 - 12/07/26
+## Revision 1.64 - 12/07/26
 
 **Follow the startup instructions in the README.md file IF NOT ALREADY DONE!**
 
@@ -662,7 +662,7 @@ This time you'll be merging in the following sections:
 - agent to write code
 - agent to review code
 - agent to fix code
-- section to exec the code (note this only works if no additional imports are required)
+- section that runs the generated code as a separate Python program and captures its output or errors (it can only import packages already installed in the codespace)
 - workflow sections to drive the agents
 
 <br> 
@@ -717,23 +717,33 @@ Check if a number is prime, but call a function that does not exist so it fails 
 
 <br><br>
 
-8. Use "*exit*" to stop the agent. There is a more verbose version in the *extra* directory that streams output, prints system messages, and shows which agent is running. Run it and try the same prompt from step 6.
+8. Type `exit` to stop the agent.
+
+<br><br>
+
+**Steps 9-11 below are optional.** Skip them if you're short on time - nothing later depends on them.
+
+9. The agent you built makes just one pass: once the code is fixed, nobody checks the fix. A full reflective agent keeps going - run, critique, fix, and repeat until the critic says PASS. There's a version in the *extra* directory that does exactly that, for up to 3 rounds. It also shows each agent's instructions and exactly what each agent is sent. Run it:
 
 ```
 python ../extra/reflect_agent_verbose.py
 ```
 
-<br>
+<br><br>
+
+10. At the "Request >" prompt, enter the simple request from step 3:
+
+```
+determine if a number is prime or not
+```
+
+To make sure there's something to fix, this version secretly asks the writer to put a crash into its first draft (you'll see a note saying so). The critic and fixer only ever see your real request. Watch the **ROUND** banners: round 1 should fail, the fixer revises the code, and round 2 runs **and critiques** the new version. It usually ends with **PASSED IN ROUND 2**. If it's still failing after round 3, the loop stops anyway - a reflective loop always needs a limit. (This takes a few minutes on the local model.)
 
 ![Verbose run](./images/aip10.png?raw=true "Verbose run")
 
 <br><br>
 
-9. (Optional) Try other requests, or edit the system messages in the code and re-run to see how the roles change.
-
-<br><br>
-
-10. Type `exit` to quit when done.
+11. Type `exit` to quit. If you want to try your own requests with no planted crash, open `../extra/reflect_agent_verbose.py`, change `PLANT_BUG = True` to `PLANT_BUG = False`, and run it again.
 
 
 <p align="center">

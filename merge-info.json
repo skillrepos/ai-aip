@@ -258,8 +258,8 @@
         "note": "**The writer agent produces the first draft of code** for the user's request."
       },
       {
-        "anchor": "print(\"\\nSimulating runtime behavior...\")",
-        "title": "Simulate + get feedback",
+        "anchor": "print(\"\\nRunning the code...\")",
+        "title": "Run it + get feedback",
         "note": "**Cleans and runs the draft to see whether it actually executes.**"
       },
       {
@@ -271,7 +271,7 @@
         "anchor": "if critique.strip().lower().startswith(\"fail\"):",
         "endAnchor": "print(\"\\nOriginal code passed review.\\n\")",
         "title": "Fix on FAIL",
-        "note": "**If the critique failed, the fixer revises the code and it's re-run.** generate → evaluate → revise → re-simulate: the reflection loop."
+        "note": "**If the critique failed, the fixer revises the code and it's re-run.** generate → evaluate → revise → re-run: the reflection loop."
       }
     ],
     "extra/secure_agent.txt": [
@@ -737,7 +737,7 @@
         "note": "**The three roles of the reflective pattern: one writes code, one reviews it (PASS/FAIL), one fixes it.** Each is an AG2 AssistantAgent with a focused system message - note that the writer and fixer are both told the code runs non-interactively, so they never emit input() calls that would hang the sandbox."
       },
       {
-        "anchor": "# ── Runtime simulation ─────────────────────────────────────────",
+        "anchor": "# ── Run the generated code (for real - see note below) ─────────",
         "done": "def simulate_runtime_feedback(code: str) -> str:",
         "title": "Execute the generated code",
         "note": [
@@ -752,9 +752,9 @@
         "note": "**The writer agent produces the first draft of code** for the user's request."
       },
       {
-        "anchor": "# Step 2: Simulate runtime of original",
-        "done": "print(\"\\nSimulating runtime behavior...\")",
-        "title": "Simulate + get feedback",
+        "anchor": "# Step 2: Run the original code",
+        "done": "print(\"\\nRunning the code...\")",
+        "title": "Run it + get feedback",
         "note": "**Cleans and runs the draft to see whether it actually executes.**"
       },
       {
@@ -767,7 +767,7 @@
         "anchor": "# Step 4: Fix and re-test if needed",
         "done": "if critique.strip().lower().startswith(\"fail\"):",
         "title": "Fix on FAIL",
-        "note": "**If the critique failed, the fixer revises the code and it's re-run.** generate → evaluate → revise → re-simulate: the reflection loop."
+        "note": "**If the critique failed, the fixer revises the code and it's re-run.** generate → evaluate → revise → re-run: the reflection loop."
       }
     ],
     "agents/secure_agent.py": [

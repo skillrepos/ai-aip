@@ -25,7 +25,9 @@ def clean_code_block(code: str) -> str:
         return "\n".join(lines[1:-1])
     return code.strip()
 
-# ── Runtime simulation ─────────────────────────────────────────
+# ── Run the generated code (for real - see note below) ─────────
+# The function name says "simulate", but it really runs the code in a separate
+# Python process and captures its actual output and errors.
 
 # ── Main loop ──────────────────────────────────────────────────
 def main():
@@ -39,7 +41,7 @@ def main():
 
         # Step 1: Generate initial code
 
-        # Step 2: Simulate runtime of original
+        # Step 2: Run the original code
 
         # Step 3: Critique
 
