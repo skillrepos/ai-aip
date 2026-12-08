@@ -1,14 +1,14 @@
-  # Local Setup Guide for Windows
+# Local Setup Guide for Windows (Docker Desktop)
 
-This guide will help you run the AI-AIP workshop devcontainer locally on your Windows machine instead of using GitHub Codespaces.
+**The recommended environment is a GitHub Codespace, as described in [README.md](README.md).** This guide runs the same dev container on your Windows machine instead.
 
 ## Prerequisites
 
 ### System Requirements
-- Windows 10 64-bit (version 2004 or higher) or Windows 11
+- Windows 10 64-bit (version 2004 or higher) or Windows 11, on an Intel/AMD (x64) processor
 - At least 4 CPU cores
-- 16GB RAM minimum
-- 32GB free disk space
+- 16 GB RAM (the Codespace has 16 GB)
+- 32 GB free disk space
 - WSL 2 (Windows Subsystem for Linux 2)
 
 ### Required Software
@@ -62,22 +62,22 @@ wsl --list --verbose
 ## Setup Steps
 
 ### 1. Clone the Repository
-Open PowerShell or Windows Terminal and run:
-```powershell
-git clone https://github.com/skillrepos/ai-aip.git
-cd ai-aip
-```
-
-Alternatively, clone directly in WSL:
+Cloning inside WSL is recommended (it is faster - see *Performance Tips* below):
 ```bash
 wsl
 git clone https://github.com/skillrepos/ai-aip.git
 cd ai-aip
 ```
 
+Or, from PowerShell or Windows Terminal:
+```powershell
+git clone https://github.com/skillrepos/ai-aip.git
+cd ai-aip
+```
+
 ### 2. Open in VS Code
 From the repository directory:
-```powershell
+```bash
 code .
 ```
 
@@ -90,32 +90,39 @@ If you don't see the notification:
 - Type "Dev Containers: Reopen in Container"
 - Press Enter
 
-### 4. Wait for Initial Setup
-The first time you open the container, it will take **10-15 minutes** to:
-- Build the Docker container
-- Set up the Python environment
-- Install all dependencies
-- Install Ollama
-- Download required AI models
+### 4. Wait for the first start
+The first time, Docker downloads the course's ready-made image (`ghcr.io/skillrepos/ai-aip-devcontainer`). It is several GB, because the Python environment, Ollama and the `llama3.2` model are already inside it, so how long this takes depends mostly on your internet connection. After the download, the setup scripts find everything in place and finish in seconds. Later starts skip the download.
 
 You can monitor progress in the VS Code terminal.
 
-### 5. Verify Ollama is Running
-After the container finishes building, Ollama should start automatically. To verify:
+### 5. Check that Ollama and the model are there
+Ollama starts automatically with the container. To verify:
 ```bash
 ollama list
 ```
+You should see `llama3.2:3b` and `llama3.2:latest` (two names for the same model).
 
 If Ollama is not running, start it manually:
 ```bash
 ollama serve &
 ```
 
-### 6. Run the Warmup Script (Recommended)
-To ensure everything is working correctly:
+### 6. Set up your Groq key (needed for Labs 3 and 4)
+Follow **steps 4 and 5 in [README.md](README.md)**: create a free Groq API key, then in the container terminal run:
 ```bash
-python scripts/warmup_comprehensive.py
+source scripts/setup-key.sh
+bash scripts/check-groq.sh
 ```
+You should see `OK` for Lab 3 and Lab 4.
+
+### 7. Run the warm-up script
+```bash
+python scripts/warmup.py --embed --keep-alive 300m --auto-pull &
+```
+Wait for **READY FOR WORKSHOP!**, then press `Enter` to get back to a prompt.
+
+### 8. Open the labs
+Open `labs.md` and follow along.
 
 ## Troubleshooting
 
@@ -141,11 +148,9 @@ If you see "Docker is not running" errors:
   ```
   Then restart Docker Desktop
 
-### Container Build Fails
-- Ensure you have enough disk space (32GB minimum free)
-- Check Docker Desktop has sufficient resources allocated:
-  - Open Docker Desktop → Settings → Resources
-  - Ensure at least 4 CPUs and 8GB memory are allocated
+### Container Fails to Start
+- Ensure you have enough disk space (32 GB free)
+- Check Docker Desktop has enough resources: Settings → Resources (at least 4 CPUs and 8 GB memory)
 - Ensure your antivirus isn't blocking Docker
 
 ### "Cannot connect to Docker daemon" Error
@@ -158,20 +163,20 @@ If you see "Docker is not running" errors:
   ```
   Then restart Docker Desktop
 
-### Ollama Models Not Downloaded
-If models are missing:
+### Model Missing
+If `ollama list` does not show `llama3.2`, run the setup script, which pulls whatever is missing:
 ```bash
-ollama pull llama3.2:latest
-ollama pull nomic-embed-text
+bash scripts/startOllama.sh
 ```
 
-### Port Already in Use
-If you see port conflict errors:
-- Check what's using the port in PowerShell:
-  ```powershell
-  netstat -ano | findstr :PORT_NUMBER
-  ```
-- Stop the conflicting service or change the port in `.devcontainer/devcontainer.json`
+### Hover notes / yellow highlights missing during merges
+The Merge Info extension installs itself when VS Code attaches to the container. If its notes don't appear, run this in the container terminal and reload the window:
+```bash
+code --install-extension .devcontainer/merge-info-0.3.1.vsix --force
+```
+
+### Ports
+Lab 2's MCP server listens on port 8000 inside the container, and Ollama on port 11434. Both stay inside the container; if VS Code forwards them and the same port is busy on your machine, it picks another local port by itself. No action needed.
 
 ### File Permission Issues
 If you encounter permission errors, ensure your repository is cloned in a location accessible to WSL:
@@ -187,7 +192,7 @@ For better performance:
 
 ## Next Steps
 
-Once setup is complete, you're ready to start the workshop! Refer to the main [README.md](README.md) for lab instructions.
+Once setup is complete, you're ready to start the workshop! Refer to [labs.md](labs.md) for the lab instructions.
 
 ## Stopping the Container
 
@@ -202,4 +207,3 @@ Docker Desktop can continue running in the background or be quit from the system
 - [Docker Desktop WSL 2 Backend](https://docs.docker.com/desktop/windows/wsl/)
 - [Developing in WSL with VS Code](https://code.visualstudio.com/docs/remote/wsl)
 - [Dev Containers Documentation](https://code.visualstudio.com/docs/devcontainers/containers)
-
