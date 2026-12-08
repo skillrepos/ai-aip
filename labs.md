@@ -1,7 +1,7 @@
 # Implementing AI Agents in Python
 ## Using frameworks, MCP, and RAG for agentic AI
 ## Session labs 
-## Revision 1.65 - 12/08/26
+## Revision 1.66 - 12/08/26
 
 **Follow the startup instructions in the README.md file IF NOT ALREADY DONE!**
 
@@ -739,7 +739,9 @@ determine if a number is prime or not
 
 To make sure there's something to fix, this version adds a line that crashes to the end of the writer's first draft (you'll see a note saying so). The writer, critic and fixer only ever see your real request. Watch the **ROUND** banners: round 1 should fail, the fixer revises the code, and round 2 runs **and critiques** the new version. It usually ends with **PASSED IN ROUND 2**. If it's still failing after round 3, the loop stops anyway - a reflective loop always needs a limit. (This takes a few minutes on the local model.)
 
-![Verbose run](./images/aip10.png?raw=true "Verbose run")
+![Round 1 crashes and fails](./images/aip84.png?raw=true "Round 1 crashes and fails")
+
+![Round 2 passes](./images/aip10.png?raw=true "Round 2 passes")
 
 <br><br>
 
