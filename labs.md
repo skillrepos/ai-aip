@@ -1,7 +1,7 @@
 # Implementing AI Agents in Python
 ## Using frameworks, MCP, and RAG for agentic AI
 ## Session labs 
-## Revision 1.62 - 12/07/26
+## Revision 1.63 - 12/07/26
 
 **Follow the startup instructions in the README.md file IF NOT ALREADY DONE!**
 
@@ -280,19 +280,19 @@ It calls `get_forecast` - a tool that didn't exist last time you ran the agent -
 
 **Lab 3 - Leveraging Coding Agents and Memory**
 
-**Purpose: In this lab, we’ll see how agents can drive solutions via creating code and implementing simple memory techniques - using the smolagents framework.**
+**Purpose: In this lab, we’ll see how an agent can solve a task by writing and running its own code, and how to add simple memory around it - using the smolagents framework.**
 
 ---
 
 **What the agent example does**
 - Uses SmolAgents to convert currencies and remember past conversions.
-- Accepts incomplete input (e.g., “convert 200”) and fills in missing parts from memory.
+- Accepts incomplete input (e.g., “convert 200”): our own code fills in the missing currencies from memory, then hands the agent a complete request.
 - Stores memory in a local JSON file to persist state across sessions.
 
 **What it demonstrates about the framework**
 - Introduces the **smolagents CodeAgent**, a lightweight ReAct agent that writes and runs Python code as its actions.
-- Demonstrates **@tool decorators** and **tool chaining** - the code the agent writes calls one tool and feeds the result to the next.
-- Adds simple **memory** of our own: current values and past conversions are saved to a JSON file, so they survive a restart.
+- Demonstrates **@tool decorators** and **tool chaining** - the agent gets a rate from one tool, then uses it in the next.
+- Adds simple **memory** of our own: current values and past conversions are saved to a JSON file, so they survive a restart. Our code handles the memory - the model never sees the memory file, only the completed request.
 
 ---
 
@@ -324,8 +324,8 @@ Look for these SmolAgents features as you merge:
 
 - **@tool decorator** - turns a Python function into a tool the agent can call.
 - **build_model()** - picks Groq if you set it up, otherwise the local `llama3.2`. Same code either way.
-- **CodeAgent** - runs the ReAct loop: think, act, observe, repeat.
-- **Memory** - remembers current values and persists them to a JSON file.
+- **CodeAgent** - runs the ReAct loop: think, act, observe, repeat. It follows smolagents' built-in instructions - this lab writes no system prompt of its own.
+- **Memory** - our code remembers current values, fills gaps in your request from them, and saves them to a JSON file.
 - **RateLimitRetryModel** - pauses and resumes a step instead of ending the run when the free-tier limit is hit.
 <br>
 
@@ -365,7 +365,7 @@ Convert 100 USD to EUR
 
 <br><br>
 
-8. Now try partial inputs - the agent fills in the missing pieces from memory. Look for the line with "Final answer" in it.
+8. Now try partial inputs. Before the agent runs, our code fills in the missing pieces from memory - the "New run" box shows the complete request the agent actually receives (for example, `Convert 200 USD to JPY`). Look for the line with "Final answer" in it.
 
 > NOTE: You may see warnings like the following if the remote's tokens-per-minute cap is reached. The code will wait and retry. It may do this more than once, but should eventually complete the task.
 >
@@ -416,17 +416,17 @@ convert 300
     
 **Lab 4 - Agentic RAG (model-driven, native tool-calling)**
 
-**Purpose: In this lab we build an agentic RAG agent. Using the model's native tool-calling, the LLM itself decides which tools to call, retrieves as needed, grounds office names to real cities, self-checks that its answer is supported by the documents, and only then answers - or honestly declines.**
+**Purpose: In this lab we build an agentic RAG agent. Using native tool-calling, the model picks the tools and their arguments, guided by rules in its system prompt; our code checks the results, and the agent answers - or honestly declines.**
 
 ---
 
 **What the agent example does**
 - Indexes a company-office PDF into a vector database (ChromaDB).
 - Hands the model three tools - `search_documents`, `distance_to`, `city_facts` - via native tool-calling.
-- The **MODEL drives the loop**: it picks the tool and the arguments each turn, and splits up multi-part questions.
-- A grounding check resolves office names to real cities; a self-check decides whether the answer is supported.
+- The **MODEL drives the loop**: each turn it picks a tool and its arguments, and decides when it's done - within rules set by the system prompt (for example, search the documents first).
+- Our code does the checking: it matches office names to real cities, and accepts an answer only after the documents were searched.
 
-**What it demonstrates:** multi-step reasoning, live tools and APIs, and self-checks - so the agent answers or honestly declines.
+**What it demonstrates:** multi-step reasoning, live tools and APIs, rules in the prompt, and simple checks in code - so the agent answers or honestly declines.
 
 > **Model note:** because the model drives the loop, this lab needs a capable one, so it uses the free hosted **Groq** model. The local `llama3.2` is not reliable enough for a multi-tool agent like this.
 
@@ -489,7 +489,7 @@ The `[AGENT] provider=groq` line at the top confirms it's on the hosted model.
 Tell me about HQ
 ```
 
-Watch the tagged lines: `[AGENT decision]` is the tool and arguments the **model** chose, `[RAG]`/`[GROUND]` are retrieval and the office-to-city check, `[observation]` is the tool result fed back, and `[SELF-CHECK]` confirms the answer is grounded before `FINAL ANSWER`. The model, not the code, chose those calls.
+Watch the tagged lines: `[AGENT decision]` is the tool and arguments the **model** chose, `[RAG]`/`[GROUND]` are retrieval and the office-to-city check, `[observation]` is the tool result fed back, and `[SELF-CHECK]` confirms the answer isn't empty and the documents were searched before `FINAL ANSWER`. The model chose those calls, following its system prompt (which says to search the documents first).
 
 ![Running agent](./images/aip61.png?raw=true "Running agent") 
 
@@ -516,7 +516,7 @@ There is no **Eastern** office, though the **Northeast** office comes back as th
 Which is closer to me, HQ or the Midwest office?
 ```
 
-The model plans this itself: two `distance_to` calls, each grounded, then a comparison (about 423 miles to HQ versus 641 to the Midwest office from the default location). Nothing in the code told it to make two calls.
+The prompt says to measure each office in a "which is closer" question; the model works out which offices you meant, turns *HQ* into New York, calls `distance_to` for each, and compares - about 423 miles to HQ versus 641 to the Midwest office from the default location.
 
 ![Running agent](./images/aip52.png?raw=true "Running agent") 
 
@@ -528,7 +528,7 @@ The model plans this itself: two `distance_to` calls, each grounded, then a comp
 Tell me about the Northeast office and give me an interesting fact about the city it's in
 ```
 
-The office details come from the PDF; the fact comes from the `city_facts` tool - model knowledge, kept separate from the document data.
+The office details come from the PDF; the fact comes from the `city_facts` tool - model knowledge, kept separate from the document data. No prompt rule asks for `city_facts` here - the model chooses on its own to split the question in two.
 
 <br><br>
 
@@ -536,7 +536,7 @@ The office details come from the PDF; the fact comes from the `city_facts` tool 
 
 <br><br>
 
-> **Offline fallback (no key):** run `python rag_agent.py` instead. It does the same adaptive, self-checking RAG with the orchestration in code, so it runs reliably on the local `llama3.2` - just without the model-driven tool-calling.
+> **Offline fallback (no key):** run `cp ../extra/rag_agent.txt rag_agent.py`, then `python rag_agent.py`. It is a simpler, fixed RAG pipeline that runs on the local `llama3.2`: our code, not the model, decides every step - search the documents, pick a city, add city facts and the distance. It has no self-check, so for the Eastern office it answers about the nearest match instead of declining.
 
 <p align="center">
 **[END OF LAB]**
